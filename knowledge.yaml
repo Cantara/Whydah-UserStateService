@@ -31,6 +31,130 @@ units:
   hints:
     token_estimate: 2100
 
+# Procedural plane: topic-specific skills under .claude/skills/, declared as governed
+# units (kind: skill) so an agent can load the right one instead of re-deriving this
+# from source each session.
+
+- id: whydah-uss-user-lifecycle-pipeline
+  path: .claude/skills/whydah-uss-user-lifecycle-pipeline/SKILL.md
+  kind: skill
+  intent: "What is the user lifecycle state machine (LOGIN_USER_STATUS -> OLD_USER -> DELETED_USER) and which scheduled modules/thresholds drive it?"
+  scope: project
+  audience: [agent]
+  triggers: [lifecycle, old user, detect old user, remove old user, threshold, scheduled task]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.lifecycle"]
+
+- id: whydah-uss-inbound-api-contract
+  path: .claude/skills/whydah-uss-inbound-api-contract/SKILL.md
+  kind: skill
+  intent: "What does APIResource expose to STS/UAS, and how does its access-token auth work?"
+  scope: project
+  audience: [agent]
+  triggers: [APIResource, access token, inbound api, update, delete uid]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.inbound-api"]
+
+- id: whydah-uss-outbound-uas-sts-client
+  path: .claude/skills/whydah-uss-outbound-uas-sts-client/SKILL.md
+  kind: skill
+  intent: "How does WhydahClientModule call out to UAS/STS (fetchUsers, removeUser, sendScheduledMail)?"
+  scope: project
+  audience: [agent]
+  triggers: [WhydahClientModule, fetchUsers, removeUser, sendScheduledMail, outbound client]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.outbound-client"]
+
+- id: whydah-uss-security-model-and-dead-scaffolding
+  path: .claude/skills/whydah-uss-security-model-and-dead-scaffolding/SKILL.md
+  kind: skill
+  intent: "Which of USS's three non-interoperating auth mechanisms applies to a given endpoint, and which dependencies (Hazelcast, resilience4j, exception/) are dead scaffolding?"
+  scope: project
+  audience: [agent]
+  triggers: [security, auth, Hazelcast, resilience4j, exception, dead code, scaffolding]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.security-model"]
+
+- id: whydah-uss-flyway-dual-db-migration
+  path: .claude/skills/whydah-uss-flyway-dual-db-migration/SKILL.md
+  kind: skill
+  intent: "How does USS's hand-rolled DatabaseMigrationHelper work, and why have the H2/Postgres migration folders diverged?"
+  scope: project
+  audience: [agent]
+  triggers: [flyway, migration, H2, Postgres, DatabaseMigrationHelper]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.migrations"]
+
+- id: whydah-uss-repository-crud-pattern
+  path: .claude/skills/whydah-uss-repository-crud-pattern/SKILL.md
+  kind: skill
+  intent: "How do the hand-rolled Repository/CRUDRepository base classes work, and what's the boilerplate for a new entity+repository pair?"
+  scope: project
+  audience: [agent]
+  triggers: [repository, CRUDRepository, entity, EntityManager, cascadeDeleteById]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.repository-pattern"]
+
+- id: whydah-uss-email-notification-system
+  path: .claude/skills/whydah-uss-email-notification-system/SKILL.md
+  kind: skill
+  intent: "How does USS send email notifications to inactive users via UAS's /send_scheduled_email, rather than direct SMTP?"
+  scope: project
+  audience: [agent]
+  triggers: [email, notification, mail, NotifyOldUserModule, UIResource]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.email"]
+
+- id: whydah-uss-config-and-secrets-gotchas
+  path: .claude/skills/whydah-uss-config-and-secrets-gotchas/SKILL.md
+  kind: skill
+  intent: "Which application.properties keys are live secrets, which AppSettings fields silently fall back to defaults, and how does the wrong DB block fail silently?"
+  scope: project
+  audience: [agent]
+  triggers: [application.properties, secrets, accessToken, config, AppSettings default]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.config"]
+
+- id: whydah-uss-testing-pattern
+  path: .claude/skills/whydah-uss-testing-pattern/SKILL.md
+  kind: skill
+  intent: "How does APIServiceTest bootstrap the app with H2/testMode, and why are two tests disabled on a live whydahdev dependency?"
+  scope: project
+  audience: [agent]
+  triggers: [test, APIServiceTest, testMode, H2, whydahdev, disabled test]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.testing"]
+
+- id: whydah-uss-release-and-dependency-bump-cadence
+  path: .claude/skills/whydah-uss-release-and-dependency-bump-cadence/SKILL.md
+  kind: skill
+  intent: "Why does git log look dominated by maven-release-plugin and renovate commits, and how to find the real human changes?"
+  scope: project
+  audience: [agent]
+  triggers: [git log, release, renovate, maven-release-plugin, changelog]
+  load_eligible: true
+  action_scope:
+    tools: [read, grep]
+    capabilities: ["whydah-uss.release-cadence"]
+
 # Serving Endpoint Binding (KCP SPEC v0.26 §3.12): authoritative manifest URL
 # and authorized MCP representative. Ignored by pre-0.26 verifiers.
 serving:

@@ -198,19 +198,24 @@ Keep entries concise but informative. Include file references when relevant.
 **Lombok Annotation Processing (Fixed)**
 - **Issue**: Lombok `@Data` annotations on entity classes weren't generating getters/setters, causing compilation errors
 - **Root Cause**: Maven compiler plugin wasn't configured to use Lombok as an annotation processor
-- **Fixed In**: pom.xml:456-462
+- **Fixed In**: pom.xml's `maven-compiler-plugin` `<annotationProcessorPaths>` block (line numbers
+  drift with every Renovate dependency bump — grep for `annotationProcessorPaths` rather than
+  trusting a cached line number)
 
 **Hibernate Validator + jboss-logging Version Conflict (Fixed)**
 - **Issue**: `NoSuchMethodError` at runtime during tests: `org.jboss.logging.Logger.getMessageLogger(MethodHandles$Lookup...)`
 - **Root Cause**: Hibernate Validator 9.1.0 requires jboss-logging 3.6.0+, but resteasy-jaxrs was bringing in 3.4.1.Final
-- **Fixed In**: pom.xml:367-372 (explicit dependency on jboss-logging 3.6.1.Final)
+- **Fixed In**: an explicit `org.jboss.logging:jboss-logging` dependency in pom.xml (currently
+  pinned to 3.6.3.Final — grep for `jboss-logging` rather than trusting a cached line number, see
+  note above)
 
 ### Solutions and Workarounds
 
 **Enabling Lombok Annotation Processing**
 - Added `<annotationProcessorPaths>` configuration to maven-compiler-plugin
-- Explicitly includes Lombok 1.18.42 as annotation processor
-- See pom.xml:456-462
+- Explicitly includes Lombok (currently 1.18.48, see pom.xml's own `<dependency>` block and the
+  matching entry in `<annotationProcessorPaths>` — both must stay in sync, and both move on every
+  Renovate Lombok bump) as annotation processor
 
 **Resolving Dependency Version Conflicts**
 - When you see `NoSuchMethodError` at runtime, check for transitive dependency version conflicts

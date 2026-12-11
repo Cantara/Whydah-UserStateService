@@ -14,7 +14,7 @@ generalizes from "it's in the code" or "it's in CLAUDE.md" to "it runs."
 
 ### 1. `@StingraySecurityOverride` — full bypass, not an auth check
 
-`UIResource.getInformation` (`src/main/java/net/whydah/uss/resource/UIResource.java:46-48`):
+`UIResource.getInformation` (`src/main/java/net/whydah/uss/resource/UIResource.java:45-48`):
 
 ```java
 @GET

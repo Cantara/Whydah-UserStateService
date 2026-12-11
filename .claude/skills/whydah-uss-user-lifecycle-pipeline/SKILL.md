@@ -58,10 +58,14 @@ sees a row cross the threshold.
   single-user delete, which means one GDPR delete call re-walks the *entire* UAS user
   list on the next import tick.
 - **New users are seeded with `lastLoginTime = LocalDateTime.now().minusMonths(3)`**,
-  not `now()`. With the default `THRESHOLD_FOR_OLD_USER_DETECTION_IN_MONTH = 3`, a
-  freshly-imported user who has never logged in is already sitting exactly on the old-user
-  boundary the moment they're imported — they can be flagged old on the very next
-  Detect run if that default hasn't been overridden.
+  not `now()`. That `3` is a Java literal in `ImportUserModuleImpl` itself, unrelated to
+  `AppSettings.THRESHOLD_FOR_OLD_USER_DETECTION_IN_MONTH` (whose own code-level fallback
+  also happens to be `"3"`, but the shipped `application.properties` overrides it to
+  `23` — see `whydah-uss-config-and-secrets-gotchas`). With the threshold actually
+  configured at 23 months, a freshly-imported user starts 20 months short of the old-user
+  boundary, not sitting on it — this only lines up to "flagged old on the very next Detect
+  run" if `app.threshold_for_detecting_old_users_in_month` is ever dropped or overridden
+  down to its 3-month code fallback.
 
 ### DetectOldUserModule (`service/module/DetectOldUserModuleImpl.java`)
 

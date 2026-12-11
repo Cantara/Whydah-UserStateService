@@ -54,11 +54,13 @@ HttpConnectionHelper.get(was.getUAS() + was.getActiveApplicationTokenId()
         + "/" + getAdminUserTokenId() + "/users/query/" + page + "/*")  // login #2, used in the URL
 ```
 
-`removeUser` and both `sendScheduledMail*` methods each call it once. If UAS pagination feels
-slow, this doubled STS round trip inside the hot loop (`ImportUserModuleImpl.doImport`, which
-calls `fetchUsers` once per page with a 10s sleep between pages — see `AppSettings.
-TIME_WAIT_FOR_USER_FETCH_WITH_PAGINATION_FROM_UAS_IN_MILLISECONDS`) is the first thing to fix,
-not STS itself.
+`removeUser` calls it once (its URL embeds the admin-user token like `fetchUsers` does). The two
+`sendScheduledMail*` methods don't call it **at all** — their URL is built from
+`was.getActiveApplicationTokenId()` only (see the no-admin-token note below), so they never log in
+as the admin user. If UAS pagination feels slow, this doubled STS round trip inside the hot loop
+(`ImportUserModuleImpl.doImport`, which calls `fetchUsers` once per page with a 10s sleep between
+pages — see `AppSettings.TIME_WAIT_FOR_USER_FETCH_WITH_PAGINATION_FROM_UAS_IN_MILLISECONDS`) is the
+first thing to fix, not STS itself.
 
 `getAdminUserTokenId()` logs an error and returns `null` on a failed login (`userTokenXML == null
 || length() < 4`) — it never throws. Every caller below treats a `null` token/result as "nothing

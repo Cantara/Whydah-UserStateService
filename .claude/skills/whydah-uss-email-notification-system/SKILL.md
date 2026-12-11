@@ -32,17 +32,42 @@ username, firstname, lastname`. The template itself is **not** part of this
 repo — it must exist on the UAS side before `MAIL_TEMPLATE` is set.
 
 **Gotcha — the "is a template configured" check is a length probe, not a null
-check:** both `NotifyOldUserModuleImpl` and `UIResource` branch on
+check:** `NotifyOldUserModuleImpl.checkAndSendNotifications()` and
+`UIResource.toHome()` both branch on
 `AppSettings.MAIL_TEMPLATE != null && AppSettings.MAIL_TEMPLATE.length() > 4`.
 A template filename of 4 characters or fewer (e.g. `"a.t"`) silently falls
 through to the default-message path with no warning.
 
-## Two send paths, duplicated in two places
+## Two send paths, and a third check that isn't the same as the other two
 
-The same `if (template configured) … else …` branch appears **twice**,
-independently: in `NotifyOldUserModuleImpl.checkAndSendNotifications()` (the
-scheduled path) and in `UIResource.sendTestingMail()` (the manual test path).
-If you change one branch's behavior, check the other.
+The `if (template configured) … else …` branch on `AppSettings.MAIL_TEMPLATE`
+appears **twice**, independently: in `NotifyOldUserModuleImpl.checkAndSendNotifications()`
+(the scheduled path) and in `UIResource.toHome()` (which decides whether to
+pre-fill the form's `templatefilename` field or its default-message textarea).
+If you change one, check the other.
+
+`UIResource.sendTestingMail()` (the manual test *send*, as opposed to
+`toHome()`'s form *display*) does **not** re-check `AppSettings.MAIL_TEMPLATE`
+at all — it branches on `templatefilename != null`, the submitted form field:
+
+```java
+@FormParam("templatefilename") String templatefilename,
+...
+if(templatefilename!=null) {
+    sent = service.getModuleWhydahClient().sendScheduledMail(...);
+} else {
+    ...
+    sent = service.getModuleWhydahClient().sendScheduledMailWithAMessage(...);
+}
+```
+
+Since `toHome()` only populates that field when the length-probe above passes,
+in practice it tracks `AppSettings.MAIL_TEMPLATE` — but because it's a plain
+form field, nothing stops a submitted request from carrying a different (or
+blank, or stale) `templatefilename` than whatever `AppSettings.MAIL_TEMPLATE`
+currently holds. Don't assume editing `email.templateFilename` alone changes
+which branch a `POST /` test-send takes; it only changes what the form shows
+on the next `GET /`.
 
 ### Path A — named template (`WhydahClientModule.sendScheduledMail`)
 

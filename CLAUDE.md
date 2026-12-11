@@ -123,10 +123,44 @@ USS acts as a "state tracker" that monitors user activity across the Whydah plat
 - Hibernate 6.6.x + HikariCP
 - Flyway 10.x
 - JAX-RS (Jersey) with Swagger/OpenAPI
-- Hazelcast (distributed caching)
-- Resilience4j (circuit breakers)
+- Hazelcast — present as a dependency, not currently wired into any code path (`HazelcastMapHelper` has zero call sites outside its own file)
+- Resilience4j — present as a dependency, not currently wired into any code path (no call sites anywhere in the codebase)
 - Lombok (code generation)
 - FreeMarker (email templates)
+
+## Error Handling and Auth Notes
+
+- The `exception/` package (`AppException` and friends) is unused scaffolding, not the actual
+  error-handling path. Resources (`APIResource`, `UIResource`) return raw `Response.status(...)`
+  directly instead of throwing/mapping exceptions through it.
+- `APIResource`'s access-token check (`AppSettings.ACCESS_TOKEN`) is a **plain string compare**,
+  not a Whydah SSO token. It is a shared secret between USS and the calling service (STS/UAS),
+  unrelated to the app/user token flow `WhydahClientModule` uses for USS's own outbound calls.
+  A new endpoint here should pick the auth scheme that matches its purpose rather than copying
+  whichever one is nearest in the file — see `whydah-uss-security-model-and-dead-scaffolding`.
+
+## Reading Git History
+
+Recent `git log` is dominated by paired `[maven-release-plugin]` commits and `renovate[bot]`
+dependency bumps (version scheme `1.20.x`) — the log looks far busier than actual engineering
+activity. See `whydah-uss-release-and-dependency-bump-cadence` before using the log to judge
+what has actually changed.
+
+## Skills
+
+This repo has topic-specific skills under `.claude/skills/` — load the relevant one instead of
+re-deriving this from source each session:
+
+- `whydah-uss-user-lifecycle-pipeline` — the LOGIN_USER_STATUS → OLD_USER → DELETED_USER state machine and the four scheduled modules driving it
+- `whydah-uss-inbound-api-contract` — `APIResource`'s receiving-side contract (what STS/UAS actually call) and its access-token auth
+- `whydah-uss-outbound-uas-sts-client` — `WhydahClientModule`, USS's only outbound client to STS/UAS
+- `whydah-uss-security-model-and-dead-scaffolding` — the three non-interoperating auth mechanisms, and what's dependency-only scaffolding (Hazelcast, resilience4j, `exception/`)
+- `whydah-uss-flyway-dual-db-migration` — the hand-rolled `DatabaseMigrationHelper` and the diverged H2/Postgres migration folders
+- `whydah-uss-repository-crud-pattern` — the hand-rolled `Repository`/`CRUDRepository` base classes and how to add a 5th entity
+- `whydah-uss-email-notification-system` — how notifications are sent via UAS's `/send_scheduled_email`, never direct SMTP
+- `whydah-uss-config-and-secrets-gotchas` — which `application.properties` keys are live secrets, and how it fails silently
+- `whydah-uss-testing-pattern` — how `APIServiceTest` bootstraps the app, and the two tests disabled on a live whydahdev dependency
+- `whydah-uss-release-and-dependency-bump-cadence` — why `git log` looks busier than real engineering activity
 
 ## Common Patterns
 
@@ -185,8 +219,30 @@ Keep entries concise but informative. Include file references when relevant.
 
 ### Architectural Insights
 
-*(Document important discoveries here)*
+**Scheduled-task thresholds drive the whole lifecycle, not code changes**
+- The LOGIN_USER_STATUS → OLD_USER → DELETED_USER pipeline is entirely threshold-driven
+  (`THRESHOLD_FOR_DETECTING_OLD_USERS_IN_MONTH`, `RECENT_LOGON_PERIOD_IN_DAY`). Tuning behavior
+  almost never requires touching the four module classes themselves.
+- See `whydah-uss-user-lifecycle-pipeline` for the full state machine and the `AppStateEntity`
+  counters that track it.
+
+**Dead scaffolding looks wired in but isn't**
+- Hazelcast and Resilience4j are pom dependencies with zero call sites in the codebase; the
+  `exception/` package is unused — resources return `Response.status()` directly instead.
+  See `whydah-uss-security-model-and-dead-scaffolding`.
 
 ### Integration Points and Dependencies
 
-*(Document integration details here)*
+**Dual-DB migration drift**
+- `db/migration/h2` and `db/migration/postgres` have already diverged in file count. USS uses
+  its own hand-rolled `DatabaseMigrationHelper`, not cantara-stingray's generic SQL/Flyway
+  module — a migration can appear to run without the schema actually changing. See
+  `whydah-uss-flyway-dual-db-migration` before adding or debugging a migration.
+
+**USS is a receiver for STS/UAS, a client to UAS only**
+- Inbound: `APIResource` is called BY STS (login updates) and UAS (deletion notices), gated by
+  a plain-string access-token compare — not a Whydah SSO token. See
+  `whydah-uss-inbound-api-contract`.
+- Outbound: `WhydahClientModule` is the only code that calls OUT to UAS/STS (fetch users,
+  remove user, send scheduled mail), via its own app+admin-user session. See
+  `whydah-uss-outbound-uas-sts-client`.
